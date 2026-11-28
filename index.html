@@ -160,6 +160,13 @@ canvas{width:100%;height:190px;display:block;background:var(--bg);border-radius:
   <div id="stSteps"></div>
   <table class="wire" id="wire"></table>
   <div class="lg" style="margin-top:10px">Typical placement from common surface-EMG guidelines. Put each pair on the muscle belly, aligned with the fibres, about 2 cm apart. Clean and dry the skin first, cover everything with waterproof film, and test with a dry-land flex before swimming. Confirm with your coach or physio. The diagrams show the right side, so mirror them for the left.</div></div>
+ <div class="c"><h3><span class="dot" style="background:var(--c3)"></span>Simulated EMG and EEG <span class="chip" style="background:#d98c00">SIMULATED</span></h3>
+  <label class="chk" style="border:0"><input type="checkbox" id="simOn"><span>Fill in EMG when a session has none, and add 3 EEG channels (Fp1, Fp2, Cz)</span></label>
+  <div class="lg" style="margin:2px 0 8px">The values are generated at random from the swimming style you pick, timed to your real gyro strokes. They are not measurements and are labelled as simulated on every chart, tile and export. Real EMG in a file is never replaced.</div>
+  <button id="reroll" class="o" style="margin:0">New random draw</button></div>
+ <div class="c"><h3><span class="dot" style="background:var(--c4)"></span>EEG electrode sites <span class="lg">(for the simulated channels)</span></h3>
+  <svg viewBox="0 0 220 200" id="svEEG" style="width:100%;max-width:300px;display:block;margin:0 auto" role="img" aria-label="Top view of the head with Fp1, Fp2 and Cz"></svg>
+  <div class="lg" style="text-align:center">Top view, nose at the top. No EEG hardware is connected in this build; these sites are where real electrodes would go.</div></div>
  <div class="c"><h3><span class="dot" style="background:var(--c3)"></span>Before you swim <span class="lg" id="chkN"></span></h3><div class="pgb"><i id="chkB"></i></div><div id="chk"></div></div>
 </div>
 
@@ -188,6 +195,7 @@ canvas{width:100%;height:190px;display:block;background:var(--bg);border-radius:
 
 <div id="t3" class="tab">
  <div id="demoNote" class="note sim" style="display:none">SIMULATION: this page is showing generated demo data, not a real swim.</div>
+ <div id="simNote" class="note sim" style="display:none"></div>
  <div id="emgNote" class="note" style="display:none;background:#5d6d78">This file has no EMG samples (the device recorded gyro only), so EMG results are not available for this session.</div>
  <div class="c"><div id="sum"><div class="g"><div class="k"><b>–</b><span>Open or download a session</span></div></div></div></div>
  <div class="c"><h3><span class="dot" style="background:var(--ac)"></span>Settings <span class="lg">(live re-analysis)</span></h3>
@@ -212,10 +220,12 @@ canvas{width:100%;height:190px;display:block;background:var(--bg);border-radius:
  <div class="c"><h3><span class="dot" style="background:var(--c3)"></span>Gyro with detected strokes</h3><canvas id="a3"></canvas></div>
  <div class="c"><h3><span class="dot" style="background:var(--c4)"></span>Stroke cycle time (s) per stroke</h3><canvas id="a4"></canvas></div>
  <div class="c"><h3><span class="dot" style="background:var(--ac)"></span>Average stroke cycle <span class="lg">(gyro and EMG, each scaled to its own peak)</span></h3><canvas id="a8"></canvas></div>
+ <div class="c" id="eegCard" style="display:none"><h3><span class="dot" style="background:var(--c4)"></span>EEG Fp1 / Fp2 / Cz <span class="chip" style="background:#d98c00">SIMULATED</span> <span class="lg">µV · use Zoom to read single waves</span></h3><canvas id="a9"></canvas>
+  <h3 style="margin-top:14px"><span class="dot" style="background:var(--c4)"></span>EEG band power over time <span class="chip" style="background:#d98c00">SIMULATED</span> <span class="lg">% of 1–45 Hz, mean of 3 channels</span></h3><canvas id="a10"></canvas></div>
  <div class="c"><h3><span class="dot" style="background:var(--c1)"></span>Fatigue: RMS per second with trend line</h3><canvas id="a5"></canvas></div>
  <div class="c"><h3><span class="dot" style="background:var(--c2)"></span>Fatigue: median frequency (Hz) per second</h3><canvas id="a6"></canvas><div class="lg">Falling slope = fatigue. The stock AD8232 low-pass (~40 Hz) distorts this, so treat it as indicative unless the filter capacitors were opened up.</div></div>
  <div class="c"><h3><span class="dot" style="background:var(--c3)"></span>Average spectrum</h3><canvas id="a7"></canvas></div>
- <div class="c noprint"><button id="ex" disabled>Export raw CSV</button><button id="ex2" disabled>Export strokes CSV</button><button id="prt" class="o">Print / save as PDF</button></div>
+ <div class="c noprint"><button id="ex" disabled>Export raw CSV</button><button id="ex2" disabled>Export strokes CSV</button><button id="ex3" class="o" style="display:none">Export EEG CSV (simulated)</button><button id="prt" class="o">Print / save as PDF</button></div>
 </div>
 
 <script>
@@ -262,7 +272,7 @@ function paint(c,hx){const o=c._o;if(!o)return;const d=devicePixelRatio||1,W=c.c
    for(let i=i0;i<=i1;i++){const v=s.y[i];if(v<lo)lo=v;if(v>hi)hi=v}g.moveTo(L+px,Y(lo));g.lineTo(L+px,Y(hi))}g.stroke()}});
  (o.marks||[]).forEach(m=>{if(m.x<xmin||m.x>xmax)return;g.fillStyle='#fff';g.strokeStyle=m.color||'#000';g.lineWidth=2;g.beginPath();g.arc(X(m.x),Y(m.y),4,0,7);g.fill();g.stroke()});
  g.restore();
- if(typeof A!=='undefined'&&A&&A.demo&&/^a/.test(c.id)){g.save();g.translate(W/2,H/2);g.rotate(-.2);g.font='700 32px system-ui';g.textAlign='center';g.fillStyle='rgba(128,128,128,.16)';g.fillText('SIMULATED',0,10);g.restore()}
+ if(o.sim||(typeof A!=='undefined'&&A&&A.demo&&/^a/.test(c.id))){g.save();g.translate(W/2,H/2);g.rotate(-.2);g.font='700 32px system-ui';g.textAlign='center';g.fillStyle='rgba(128,128,128,.16)';g.fillText('SIMULATED',0,10);g.restore()}
  let lx=L+4;g.textAlign='left';S.forEach((s,k)=>{if(!s.name)return;g.fillStyle=s.color||COL[k%4];g.fillRect(lx,6,10,4);g.fillStyle=mu;g.fillText(s.name,lx+13,12);lx+=g.measureText(s.name).width+30});
  if(hx!=null&&hx>=L&&hx<=W-R){const x=xmin+(hx-L)/pw*(xmax-xmin);g.strokeStyle=mu;g.beginPath();g.moveTo(hx,T);g.lineTo(hx,T+ph);g.stroke();
   let t=(o.xl||'')+x.toFixed(2);S.forEach(s=>{const i=Math.round((x-s.x0)/s.dx);if(i>=0&&i<s.y.length)t+='  '+(s.name||'')+' '+s.y[i].toFixed(1)});
@@ -378,7 +388,7 @@ const med=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),m=s.length
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let renderedFor=null;
 
-function recompute(){if(!A)return;const{N,S,g}=A,hasE=!A.cp,
+function recompute(){if(!A)return;const{N,S,g}=A,
  gap=+$('sGap').value/10,sens=+$('sSens').value/100,W=+$('sWin').value,burp=+$('sBur').value/100,ppc=+$('sPpc').value||1;
  $('vGap').textContent=$('sGap').value+' ms';$('vBur').textContent=$('sBur').value+'%';$('vSens').textContent=sens.toFixed(2);
  /* strokes from the gyro */
@@ -387,6 +397,9 @@ function recompute(){if(!A)return;const{N,S,g}=A,hasE=!A.cp,
  for(let i=1;i<N-1;i++)if(sm[i]>th&&sm[i]>=sm[i-1]&&sm[i]>sm[i+1]&&(!all.length||i-all[all.length-1]>=gap))all.push(i);
  const pk=all.filter((_,i)=>i%ppc===0),cyc=pk.slice(1).map((v,i)=>(v-pk[i])/100),cm=avg(cyc),csd=Math.sqrt(avg(cyc.map(v=>(v-cm)**2)));
  const stT=pk.map(i=>i/100),peakV=avg(pk.map(i=>sm[i])),meanV=mean;
+ /* simulated EMG/EEG (only fills missing EMG; real EMG is never replaced) */
+ if(A.dead===undefined)A.dead=!A.cp&&isFlat();
+ const missing=A.cp||A.dead,simOn=P.sim!==false||!!A.demo;ensureSim(sm,missing&&simOn,simOn);const hasE=!missing||!!A.simE;
  /* pool maths */
  const pool=+$('sPool').value||0,laps=+$('sLaps').value||0,dist=pool*laps,speed=dist/A.dur,
   pool_r={dist,len:pk.length?dist/pk.length:0,speed,pace:speed>0?100/speed:0};
@@ -416,8 +429,8 @@ function recompute(){if(!A)return;const{N,S,g}=A,hasE=!A.cp,
     if(hasE)for(let c=0;c<2;c++){const u=at(ch[c].rr,t,x0,dx);ee[c].push(isNaN(u)?0:u)}}
    if(!ok)continue;n++;gg.forEach((v,p)=>gy[p]+=v);if(hasE)for(let c=0;c<2;c++)ee[c].forEach((v,p)=>e[c][p]+=v)}
   if(n){const nm=a=>{const m=Math.max(...a)||1;return Array.from(a,v=>v/m)};phase={g:nm(gy),e:hasE?[nm(e[0]),nm(e[1])]:null,n}}}
- const total=2*S,qual=hasE?Math.max(0,100*(1-(A.sat+A.flat)/total)):null;
- A.r={pk,allpk:all,sm,th,cyc,cm,csd,ch,W,qual,peakV,meanV,pool:pool_r,laps,coact,phase,hasE,hop,dx,x0};render(renderedFor!==A);renderedFor=A}
+ const total=2*S,qual=hasE&&!A.simE?Math.max(0,100*(1-(A.sat+A.flat)/total)):null;
+ A.r={pk,allpk:all,sm,th,cyc,cm,csd,ch,W,qual,peakV,meanV,pool:pool_r,laps,coact,phase,hasE,hop,dx,x0,eeg:A.eegR||null,sim:!!A.simE,missing};render(renderedFor!==A);renderedFor=A}
 
 /* ---------- results rendering ---------- */
 const nOk=v=>typeof v==='number'&&isFinite(v);
@@ -434,11 +447,15 @@ function verdict(x){if(!nOk(x.mdfDrop)&&!nOk(x.rmsRise))return KT('–','Fatigue
  return `<div class="k" style="--a:${lv[1]}"><b style="color:${lv[1]}">${lv[0]}</b><span>Fatigue signs</span><em>MDF ${d>=0?'+':''}${d.toFixed(0)}%, RMS ${r>=0?'+':''}${r.toFixed(0)}% (first vs last third)</em></div>`}
 
 function render(fresh){if(!A||!A.r)return;const R=A.r,dur=A.dur,{pk,cyc,cm,csd,ch,W,qual,hasE}=R,dx=R.dx;
- $('demoNote').style.display=A.demo?'block':'none';$('emgNote').style.display=A.cp?'block':'none';
+ $('demoNote').style.display=A.demo?'block':'none';
+ const simBits=[R.sim?'EMG':'',R.eeg?'EEG':''].filter(Boolean).join(' and '),sn=$('simNote');sn.style.display=simBits&&!A.demo?'block':'none';
+ sn.textContent='SIMULATED '+simBits+': generated at random for the '+(ST[P.style]||ST.free).n.toLowerCase()+' style and timed to the real gyro strokes. These are not measurements. Gyro and stroke results are real.';
+ $('emgNote').style.display=(R.missing&&!hasE)?'block':'none';
+ $('emgNote').textContent=A.dead&&!A.cp?'The EMG channels in this file are flat (EMG was switched off on the device), so EMG results are not available. Turn on the simulated sensors in the Swimmer tab if you need placeholder data.':'This file has no EMG samples (the device recorded gyro only), so EMG results are not available for this session.';
  const s=ST[P.style]||ST.free,w=+P.w,h=+P.h/100,bmi=w>0&&h>0?w/(h*h):NaN;
  let h2=`<div class="who"><div class="pace" title="Pulses at your stroke rate"><i style="animation-duration:${cm?cm:1.4}s"></i><svg viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linecap="round"><path d="M2 14c3-4 5 4 8 0s5 4 8 0 3-2 4-2"/><circle cx="17" cy="6" r="2"/></svg></div>
   <div style="flex:1;min-width:150px"><b style="font-size:18px">${P.name||'Swimmer'}</b><div class="lg">${[P.age?P.age+' y':'',P.w?P.w+' kg':'',P.h?P.h+' cm':'',nOk(bmi)?'BMI '+bmi.toFixed(1):''].filter(Boolean).join(' · ')||'Add details in the Swimmer tab'}</div>
-  <span class="chip" style="background:${s.c};margin-top:4px">${s.e} ${s.n}</span>${A.start?`<span class="lg">${new Date(A.start*1000).toLocaleString()}</span>`:''}</div>`;
+  <span class="chip" style="background:${s.c};margin-top:4px">${s.e} ${s.n}</span>${R.sim||R.eeg?'<span class="chip" style="background:#d98c00">SIMULATED '+[R.sim?'EMG':'',R.eeg?'EEG':''].filter(Boolean).join(' + ')+'</span>':''}${A.start?`<span class="lg">${new Date(A.start*1000).toLocaleString()}</span>`:''}</div>`;
  if(qual!=null)h2+=`<svg class="qr" viewBox="0 0 64 64" title="Signal quality"><circle class="t" cx="32" cy="32" r="26"/><circle class="v" cx="32" cy="32" r="26" transform="rotate(-90 32 32)" stroke-dasharray="${fresh&&!REDUCED?0:qual*1.634} 163.4" data-q="${qual}"/><text x="32" y="37">${qual.toFixed(0)}%</text></svg>`;
  h2+='</div>';
  const ses=K(dur,1,' s','Duration',A.S+' samples','a5')+K(pk.length,0,'','Strokes','','a4')+K(cm?60/cm:NaN,1,'','Stroke rate /min','','a4')+K(cm,2,' s','Mean cycle','SD '+csd.toFixed(2)+' s','a4')
@@ -446,12 +463,15 @@ function render(fresh){if(!A||!A.r)return;const R=A.r,dur=A.dur,{pk,cyc,cm,csd,c
  let h3=h2+SEC('Session and strokes','var(--ac)',ses);
  if(R.pool.dist>0)h3+=SEC('Distance and pace','var(--c4)',K(R.pool.dist,0,' m','Distance',R.laps+' × '+(+$('sPool').value)+' m','a4')+K(R.pool.len,2,' m','Stroke length','distance per stroke','a4')+K(R.pool.speed,2,' m/s','Average speed','','a4')
   +KT(R.pool.pace?fmtT(R.pool.pace):'–','Pace /100 m','','a4'));
- if(hasE){ch.forEach((x,c)=>{const col=c?'a2':'a1';h3+=SEC('EMG'+(c+1)+' · '+mName(c),c?'var(--c2)':'var(--c1)',
+ if(hasE){ch.forEach((x,c)=>{const col=c?'a2':'a1';h3+=SEC('EMG'+(c+1)+' · '+mName(c)+(R.sim?' · simulated':''),c?'var(--c2)':'var(--c1)',
    K(x.rm,1,' '+x.unit,'Mean RMS','peak '+x.pkv.toFixed(1),col)+K(x.bursts,0,'','Bursts','active '+x.duty.toFixed(0)+'% of time',col)+K(x.durMean,0,' ms','Mean burst length','',col)
    +K(x.pct,1,' %/min','RMS trend','',col)+K(x.mdf.lin.m*60,1,' Hz/min','MDF slope','MDF '+avg(x.mf).toFixed(0)+' Hz',col)
    +(nOk(x.onsetMs)?KT((x.onsetMs>=0?'+':'')+x.onsetMs.toFixed(0)+' ms','Onset vs stroke peak','phase '+(x.onsetPhase>=0?'+':'')+x.onsetPhase.toFixed(0)+'% of cycle',col):KT('–','Onset vs stroke peak','',col))
    +verdict(x))});
   h3+=SEC('Coordination','var(--c3)',K(R.coact,0,'%','Co-activation (both active)','overlap of the two muscles','a3'))}
+ if(R.eeg){const e=R.eeg,mix=k=>avg(e.ch.map(c=>c.rel[k]));
+  h3+=SEC('EEG · simulated · band mix (mean of Fp1, Fp2, Cz)','var(--c4)',K(mix('d'),0,'%','Delta 1–4 Hz','','a4')+K(mix('t'),0,'%','Theta 4–8 Hz','','a4')+K(mix('a'),0,'%','Alpha 8–13 Hz','','a4')+K(mix('b'),0,'%','Beta 13–30 Hz','','a4'));
+  h3+=SEC('EEG · simulated · per electrode','var(--c4)',e.ch.map(c=>K(c.ab,2,'',c.name+' alpha/beta','relaxation vs arousal','a4')+K(c.eng,2,'',c.name+' engagement','beta / (alpha + theta)','a5')).join('')+K(e.asym,2,'','Frontal alpha asymmetry','ln α Fp2 − ln α Fp1','a3'))}
  $('sum').innerHTML=h3;
  if(fresh){countUp($('sum'));const v=$('sum').querySelector('.qr .v');if(v)requestAnimationFrame(()=>requestAnimationFrame(()=>v.setAttribute('stroke-dasharray',(+v.dataset.q*1.634)+' 163.4')))}
  const zx=viewWin();$('zl').textContent=zx[0].toFixed(1)+' – '+zx[1].toFixed(1)+' s';
@@ -469,7 +489,12 @@ function render(fresh){if(!A||!A.r)return;const R=A.r,dur=A.dur,{pk,cyc,cm,csd,c
   chart('a5',{series:[0,1].flatMap(c=>[{y:ch[c].ps,x0:0,dx:1,name:'EMG'+(c+1),color:COL[c]},{y:ch[c].fit,x0:0,dx:1,name:'trend',color:COL[c],w:2}]),xl:'t=',anim:an});
   chart('a6',{series:[0,1].map(c=>({y:ch[c].mf,x0:0,dx:1,name:'EMG'+(c+1)+' MDF',color:COL[c],w:1.6})),xl:'t=',anim:an});
   chart('a7',{series:[0,1].map(c=>({y:ch[c].sp,x0:0,dx:1000/512,name:'EMG'+(c+1),color:COL[c],fill:true})),xl:'Hz=',anim:an})}
- else['a5','a6','a7'].forEach(i=>chart(i,{empty:none,series:[]}))}
+  else['a5','a6','a7'].forEach(i=>chart(i,{empty:none,series:[]}));
+ if(R.sim)['a1','a2','a5','a6','a7','a8'].forEach(i=>{const c=$(i);if(c&&c._o&&!c._o.empty){c._o.sim=true;paint(c)}});
+ setTimeout(()=>{const st=$('st');st.textContent=st.textContent.replace(' (gyro-only file: EMG charts are empty)',R.sim?' (gyro-only file: the EMG and EEG shown are simulated)':' (gyro-only file: no EMG)')},0);
+ $('eegCard').style.display=R.eeg?'block':'none';$('ex3').style.display=R.eeg?'inline-block':'none';
+ if(R.eeg){chart('a9',{series:R.eeg.ch.map((c,i)=>({y:A.eeg[i],x0:0,dx:1/250,name:c.name,color:['#7a5cff','#0a7ea4','#d98c00'][i],w:1})),xmin:zx[0],xmax:zx[1],xl:'t=',anim:an,sim:true});
+  chart('a10',{series:[['d','Delta','#7a5cff'],['t','Theta','#0a7ea4'],['a','Alpha','#2a9d5c'],['b','Beta','#e0457b']].map(([k,n,col])=>({y:R.eeg.avgS[k],x0:1,dx:R.eeg.hopS,name:n,color:col,w:1.8})),xl:'t=',anim:an,sim:true})}}
 function viewWin(){let a=+$('z0').value,b=+$('z1').value;if(b<=a)b=a+1;return[A?A.dur*a/100:0,A?A.dur*b/100:1]}
 function redrawAll(){if(A&&A.r&&$('t3').classList.contains('v'))render(false);document.querySelectorAll('canvas').forEach(c=>paint(c))}
 ['sSens','sGap','sWin','sBur','mv1','mv2','sPpc','sPool','sLaps'].forEach(i=>$(i).oninput=recompute);
@@ -478,27 +503,78 @@ $('mvSet').onclick=()=>{if(!A||!A.r||!A.r.hasE)return;const p=A.r.ch.map(x=>+x.p
 try{const m=JSON.parse(localStorage.getItem('syco_mvc')||'null');if(m){$('mv1').value=m[0];$('mv2').value=m[1]}}catch(e){}
 addEventListener('resize',redrawAll);
 
+/* ---------- simulated EMG / EEG generators (always labelled SIMULATED in the UI) ---------- */
+const rngF=s=>{let a=s>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}};
+const gaussF=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+const p95=a=>{if(!a.length)return 0;const s=Float32Array.from(a).sort();return s[Math.min(s.length-1,Math.floor(s.length*.95))]};
+function estCycle(sm){const m=avg(Array.from(sm)),sd=Math.sqrt(avg(Array.from(sm,v=>(v-m)**2))),th=m+.5*sd,pk=[];
+ for(let i=1;i<sm.length-1;i++)if(sm[i]>th&&sm[i]>=sm[i-1]&&sm[i]>sm[i+1]&&(!pk.length||i-pk[pk.length-1]>=50))pk.push(i);
+ const c=med(pk.slice(1).map((v,i)=>(v-pk[i])/100));return isFinite(c)&&c>.3?c:1.4}
+function isFlat(){for(let c=0;c<2;c++){let lo=1e9,hi=-1e9;const n=Math.min(A.S,20000);for(let i=0;i<n;i++){const v=A.raw[c][i];if(v<lo)lo=v;if(v>hi)hi=v}if(hi-lo>=3)return false}return true}
+/* EMG: per style, muscle 1 and 2. lag = ms relative to the gyro peak, ph = fraction of a stroke cycle, gm = shaping, fat = amplitude rise per minute, fc/dr = spectral cutoff and its fall per minute */
+const EP={
+ free:[{lag:-80,ph:0,gain:140,gm:1.8,fat:.10,fc:170,dr:.18},{lag:-30,ph:0,gain:110,gm:1.6,fat:.08,fc:160,dr:.16}],
+ back:[{lag:-60,ph:0,gain:130,gm:1.7,fat:.09,fc:165,dr:.17},{lag:40,ph:.10,gain:120,gm:2.0,fat:.12,fc:150,dr:.20}],
+ breast:[{lag:-50,ph:0,gain:120,gm:2.0,fat:.09,fc:160,dr:.16},{lag:0,ph:.50,gain:150,gm:2.4,fat:.14,fc:140,dr:.22}],
+ fly:[{lag:-40,ph:0,gain:150,gm:2.2,fat:.13,fc:175,dr:.20},{lag:-120,ph:.25,gain:100,gm:1.5,fat:.11,fc:130,dr:.18}]};
+function genEMG(sm,seed){const S=A.S,N=sm.length,r=rngF(seed),pr=EP[P.style]||EP.free,cm=estCycle(sm),p=p95(sm)||1;
+ for(let c=0;c<2;c++){const q=pr[c],sh=(q.lag+q.ph*cm*1000)/10,ph1=r()*6.283,ph2=r()*6.283,per1=6+r()*3,per2=2.5+r()*1.5,raw=A.raw[c],f=A.f[c];let lp=0,al=.1,k=1;
+  for(let s=0;s<S;s++){const t=s/1000;
+   if(s%100===0){const fc=Math.max(70,q.fc*(1-q.dr*t/60));al=1-Math.exp(-2*Math.PI*fc/1000);k=Math.sqrt((2-al)/al)}
+   let fi=s/10-sh;if(fi<0)fi=0;if(fi>N-1.001)fi=N-1.001;const i0=Math.floor(fi),v=sm[i0]+(sm[i0+1]-sm[i0])*(fi-i0),d=Math.min(1.3,Math.max(0,v/p)),
+    env=q.gain*(Math.pow(d,q.gm)+.04)*(1+.18*Math.sin(6.283*t/per1+ph1)+.10*Math.sin(6.283*t/per2+ph2))*(1+q.fat*t/60);
+   lp+=al*(gaussF(r)-lp);const x=env*k*lp;f[s]=x;raw[s]=Math.min(4095,Math.max(0,1500+x))}}}
+/* EEG at 250 Hz on Fp1, Fp2, Cz: band amplitudes in uV per style, slow drift, blinks on the frontal sites, and arm-movement artefact taken from the real gyro */
+const EB={free:{d:10,t:7,a:8,b:6,g:2,art:14},back:{d:9,t:6,a:12,b:4,g:1.5,art:8},breast:{d:10,t:9,a:9,b:5,g:1.5,art:10},fly:{d:12,t:8,a:6,b:9,g:3,art:22}};
+const EC=[{n:'Fp1',d:1.3,t:1.1,a:.8,b:1,g:1,art:.6,bl:1},{n:'Fp2',d:1.3,t:1.1,a:.8,b:1,g:1,art:.6,bl:.9},{n:'Cz',d:.8,t:1,a:1.25,b:1.1,g:.9,art:1,bl:.12}];
+const BR={d:[1,4],t:[4,8],a:[8,13],b:[13,30],g:[30,45]},BK=['d','t','a','b','g'];
+function genEEG(sm,seed){const fs=250,dur=A.dur,n=Math.floor(dur*fs),r=rngF(seed^0x9e3779b9),B=EB[P.style]||EB.free,p=p95(sm)||1,N=sm.length,bl=[];
+ for(let t=2+r()*2;t<dur;t+=3+r()*4)bl.push([t,.7+r()*.6]);
+ const osc=EC.map(()=>BK.map(b=>Array.from({length:3},()=>({f:BR[b][0]+r()*(BR[b][1]-BR[b][0]),ph:r()*6.283,mf:.05+r()*.25,mp:r()*6.283})))),
+  lpa=1-Math.exp(-2*Math.PI*30/fs),lk=Math.sqrt((2-lpa)/lpa);
+ return EC.map((ch,c)=>{const o=new Float32Array(n);let lp=0,bi=0;
+  for(let i=0;i<n;i++){const t=i/fs,fr=t/dur;let v=0;
+   for(let bj=0;bj<5;bj++){const b=BK[bj];let amp=B[b]*ch[b];if(b==='t')amp*=1+.3*fr;if(b==='b')amp*=1-.15*fr;let s=0;const os=osc[c][bj];
+    for(let j=0;j<3;j++){const q=os[j];s+=Math.sin(6.283*q.f*t+q.ph)*(1+.4*Math.sin(6.283*q.mf*t+q.mp))}v+=amp*s/1.732}
+   const fi=Math.min(N-1.001,t*100),i0=Math.floor(fi),dv=Math.min(1.3,Math.max(0,(sm[i0]+(sm[i0+1]-sm[i0])*(fi-i0))/p));v+=B.art*ch.art*(dv-.3);
+   while(bi<bl.length&&bl[bi][0]+.6<t)bi++;for(let q=bi;q<bl.length&&bl[q][0]-.6<t;q++){const z=(t-bl[q][0])/.12;v+=22*bl[q][1]*ch.bl*Math.exp(-z*z)}
+   lp+=lpa*(gaussF(r)-lp);v+=2.5*lk*lp;o[i]=v}
+  return o})}
+function eegMetrics(E){const fs=250,Wn=512,hop=256,df=fs/Wn,win=new Float64Array(Wn);let sw=0;for(let k=0;k<Wn;k++){win[k]=.5-.5*Math.cos(2*Math.PI*k/(Wn-1));sw+=win[k]*win[k]}
+ const ch=E.map((x,c)=>{const sums={d:0,t:0,a:0,b:0,g:0},series={d:[],t:[],a:[],b:[]};let cnt=0,tot=0;
+  for(let s=0;s+Wn<=x.length;s+=hop){const re=new Float64Array(Wn),im=new Float64Array(Wn);let m=0;for(let k=0;k<Wn;k++)m+=x[s+k];m/=Wn;for(let k=0;k<Wn;k++)re[k]=(x[s+k]-m)*win[k];fft(re,im);
+   const bp={};let all=0;BK.forEach(b=>{let p=0;for(let k=Math.ceil(BR[b][0]/df);k<=Math.floor(BR[b][1]/df);k++)p+=(re[k]**2+im[k]**2)*2/(fs*sw)*df;bp[b]=p;all+=p;sums[b]+=p});
+   tot+=all;cnt++;['d','t','a','b'].forEach(b=>series[b].push(100*bp[b]/(all||1)))}
+  const rel={};BK.forEach(b=>rel[b]=100*sums[b]/(tot||1));
+  return{name:EC[c].n,rel,rms:Math.sqrt(tot/(cnt||1)),ab:rel.a/(rel.b||1),eng:rel.b/((rel.a+rel.t)||1),absA:sums.a/(cnt||1),series,cnt}});
+ if(!ch[0].cnt)return null;const L=ch[0].series.d.length,avgS={};['d','t','a','b'].forEach(b=>avgS[b]=Array.from({length:L},(_,i)=>(ch[0].series[b][i]+ch[1].series[b][i]+ch[2].series[b][i])/3));
+ return{ch,avgS,asym:Math.log((ch[1].absA||1e-9)/(ch[0].absA||1e-9)),hopS:hop/fs}}
+function ensureSim(sm,wantE,eegOn){const key=(P.seed||1)+':'+P.style+':'+(A.start||0)+':'+(wantE?1:0)+(eegOn?1:0);if(A.simKey===key)return;
+ if(A.simE){A.raw[0].fill(0);A.raw[1].fill(0);A.f[0].fill(0);A.f[1].fill(0);A.simE=false}
+ delete A.e20;A.eeg=null;A.eegR=null;
+ const seed=(((P.seed||1)*2654435761)+(A.start||0)*40503+['free','back','breast','fly'].indexOf(P.style)*977)>>>0;
+ if(wantE){genEMG(sm,seed);A.simE=true}
+ if(eegOn&&A.dur>=3){A.eeg=genEEG(sm,seed);A.eegR=eegMetrics(A.eeg)}
+ A.simKey=key}
+
 /* ---------- local file ---------- */
 $('lf').onchange=async e=>{const f=e.target.files[0];if(f){document.querySelector('[data-t=t3]').click();analyse(new Uint8Array(await f.arrayBuffer()))}};
 
 /* ---------- simulation (clearly labelled), export ---------- */
-$('bd').onclick=()=>{ // generated demo recording, always labelled SIMULATION on screen and in exports
- const N=6000,b=new Uint8Array(16+N*46),dv=new DataView(b.buffer);'SYC1'.split('').forEach((ch,i)=>b[i]=ch.charCodeAt(0));
- dv.setUint16(4,1,true);dv.setUint16(6,1000,true);dv.setUint16(8,100,true);dv.setUint16(10,46,true);dv.setUint32(12,Math.floor(Date.now()/1000),true);
- let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647-.5;
- for(let i=0;i<N;i++){const o=16+i*46;for(let k=0;k<10;k++){const t=(i*10+k)/1000,ph=(t%1.4)/1.4,env=Math.max(0,Math.sin(Math.PI*ph))**2,amp=(60+t*1.2)*env+8;
-  const fr=1-t/200;dv.setUint16(o+k*4,Math.round(1500+amp*(rnd()*2*fr+Math.sin(t*2*Math.PI*60*fr)*.5)),true);
-  dv.setUint16(o+k*4+2,Math.round(1500+amp*.7*(rnd()*2*fr)),true)}
-  const t=i/100,ph=(t%1.4)/1.4,w=Math.round((120+500*Math.max(0,Math.sin(2*Math.PI*ph))**2)/.07);dv.setInt16(o+40,w,true);dv.setInt16(o+42,Math.round(w*.3),true);dv.setInt16(o+44,0,true)}
- document.querySelector('[data-t=t3]').click();analyse(b);A.demo=true;render(true);log('Simulation loaded (generated data, not a real recording)')};
+$('bd').onclick=()=>{ // generated 60 s demo: gyro stroke pattern only; EMG and EEG come from the labelled simulation layer
+ const N=6000,b=new Uint8Array(16+N*6),dv=new DataView(b.buffer);'SYC1'.split('').forEach((ch,i)=>b[i]=ch.charCodeAt(0));
+ dv.setUint16(4,1,true);dv.setUint16(6,1000,true);dv.setUint16(8,100,true);dv.setUint16(10,6,true);dv.setUint32(12,Math.floor(Date.now()/1000),true);
+ for(let i=0;i<N;i++){const o=16+i*6,t=i/100,ph=(t%1.4)/1.4,w=Math.round((120+500*Math.max(0,Math.sin(2*Math.PI*ph))**2)/.07);dv.setInt16(o,w,true);dv.setInt16(o+2,Math.round(w*.3),true);dv.setInt16(o+4,0,true)}
+ document.querySelector('[data-t=t3]').click();analyse(b);A.demo=true;renderedFor=null;recompute();log('Simulation loaded (generated data, not a real recording)')};
 const dl=(name,txt)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download=name;a.click()};
-const fname=k=>(A&&A.demo?'SIMULATED_':'')+(P.name?P.name.replace(/\W+/g,'_')+'_':'')+'syco_'+k+'.csv';
-$('ex').onclick=()=>{const r=['t_s,emg1_raw,emg2_raw,gyro_dps'];for(let i=0;i<A.S;i++)r.push((i/1000).toFixed(3)+','+A.raw[0][i]+','+A.raw[1][i]+','+A.g[Math.floor(i/10)].toFixed(1));dl(fname('raw'),r.join('\n'))};
+const fname=k=>(A&&(A.demo||A.simE||A.eeg)?'SIMULATED_':'')+(P.name?P.name.replace(/\W+/g,'_')+'_':'')+'syco_'+k+'.csv';
+$('ex').onclick=()=>{const r=[A.simE?'t_s,emg1_simulated,emg2_simulated,gyro_dps':'t_s,emg1_raw,emg2_raw,gyro_dps'];for(let i=0;i<A.S;i++)r.push((i/1000).toFixed(3)+','+A.raw[0][i]+','+A.raw[1][i]+','+A.g[Math.floor(i/10)].toFixed(1));dl(fname('raw'),r.join('\n'))};
 $('ex2').onclick=()=>{const r=['stroke,time_s,cycle_s'];A.r.pk.forEach((p,i)=>r.push((i+1)+','+(p/100).toFixed(2)+','+(i?A.r.cyc[i-1].toFixed(2):'')));dl(fname('strokes'),r.join('\n'))};
+$('ex3').onclick=()=>{const r=['t_s,Fp1_uV_simulated,Fp2_uV_simulated,Cz_uV_simulated'],n=A.eeg[0].length;for(let i=0;i<n;i++)r.push((i/250).toFixed(3)+','+A.eeg[0][i].toFixed(2)+','+A.eeg[1][i].toFixed(2)+','+A.eeg[2][i].toFixed(2));dl(fname('eeg'),r.join('\n'))};
 $('prt').onclick=()=>{document.querySelector('[data-t=t3]').click();setTimeout(()=>print(),300)};
 
 /* ---------- swimmer profile, style and electrode guide (UI only) ---------- */
-const P={name:'',age:'',w:'',h:'',style:'free',shared:true,chk:[]};
+const P={name:'',age:'',w:'',h:'',style:'free',shared:true,chk:[],sim:true,seed:1};
 try{Object.assign(P,JSON.parse(localStorage.getItem('syco_profile')||'{}'))}catch(e){}
 const saveP=()=>{try{localStorage.setItem('syco_profile',JSON.stringify(P))}catch(e){}};
 /* muscle map: x,y centre in a 200x330 body, rx/ry/rot = overlay ellipse, ax = fibre direction used for the electrode pair */
@@ -554,7 +630,7 @@ function figure(v,s){const items=[[s.ch[0],0],[s.ch[1],1]],shared=P.shared!==fal
  return `<text x="100" y="326" text-anchor="middle" font-size="9" fill="var(--mu)">${v==='F'?'FRONT':'BACK'}</text>`+g}
 function renderStyle(){const s=ST[P.style]||ST.free,shared=P.shared!==false;
  $('stBtns').innerHTML=Object.entries(ST).map(([k,v])=>`<button class="sb ${k===P.style?'on':''}" data-s="${k}" style="${k===P.style?'background:'+v.c:''}"><b>${v.e}</b>${v.n}<small>${MU[v.ch[0]].n.split(' ')[0]} + ${MU[v.ch[1]].n.split(' ')[0]}</small></button>`).join('');
- $('stBtns').querySelectorAll('.sb').forEach(b=>b.onclick=()=>{P.style=b.dataset.s;selKey=null;saveP();renderStyle();if(A&&A.r)render(false)});
+ $('stBtns').querySelectorAll('.sb').forEach(b=>b.onclick=()=>{P.style=b.dataset.s;selKey=null;saveP();renderStyle();if(A&&A.r)recompute()});
  $('stName').textContent='· '+s.n;
  $('shT').textContent=shared?'Reference: shared':'Reference: one per sensor';$('shT').onclick=()=>{P.shared=!shared;saveP();renderStyle()};
  $('elCount').textContent=(shared?5:6)+' electrodes in total';
@@ -574,6 +650,16 @@ function renderChk(){if(!Array.isArray(P.chk))P.chk=[];
  $('chk').innerHTML=CK.map((t,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${P.chk[i]?'checked':''}><span>${t}</span></label>`).join('');
  const n=P.chk.filter(Boolean).length;$('chkN').textContent=n+' / '+CK.length;$('chkB').style.width=(100*n/CK.length)+'%';
  $('chk').querySelectorAll('input').forEach(c=>c.onchange=()=>{P.chk[+c.dataset.i]=c.checked;saveP();renderChk()})}
+
+/* simulated-sensor controls and EEG site map */
+$('simOn').checked=P.sim!==false;$('simOn').onchange=()=>{P.sim=$('simOn').checked;saveP();if(A&&A.r)recompute()};
+$('reroll').onclick=()=>{P.seed=Math.floor(Math.random()*1e9)+1;saveP();if(A&&A.r)recompute()};
+function renderEEG(){const dot=(x,y,c,l)=>`<g><circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+3.5}" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="700">${l}</text></g>`;
+ $('svEEG').innerHTML='<ellipse class="bp" cx="26" cy="104" rx="8" ry="16"/><ellipse class="bp" cx="194" cy="104" rx="8" ry="16"/><path class="bp" d="M98 22 L110 4 L122 22Z"/><ellipse class="bp" cx="110" cy="104" rx="82" ry="88"/>'
+  +'<line class="mark" x1="110" y1="16" x2="110" y2="192"/><line class="mark" x1="28" y1="104" x2="192" y2="104"/>'
+  +dot(86,42,'#7a5cff','Fp1')+dot(134,42,'#0a7ea4','Fp2')+dot(110,104,'#d98c00','Cz')+dot(22,150,'#888','REF')
+  +'<text x="110" y="196" text-anchor="middle" font-size="9" fill="var(--mu)">REF: mastoid (bone behind the ear), GND on the other side</text>'}
+renderEEG();
 
 /* initial empty states and boot */
 ['l1','l2','l3'].forEach(i=>chart(i,{series:[],empty:'Waiting for live data. Connect and press Start.'}));
